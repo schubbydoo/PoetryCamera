@@ -3,6 +3,7 @@ Poem writing shared by the camera loop (main.py) and the web AI tab's Test butto
 the prompt, the two provider calls and the clean-up of what the model returns.
 """
 
+import html
 import re
 
 POEM_FORMAT_DESCRIPTIONS = {
@@ -62,6 +63,12 @@ def clean_poem(text):
     """Strip chatty preambles, markdown and quotes the model sometimes adds."""
     text = (text or "").strip()
     text = re.sub(r"^```\w*\n?|```$", "", text).strip()
+    # Web formatting the model sometimes uses to indent or break lines (e.g. "&nbsp;&nbsp;While..." in a
+    # limerick): turn it into plain text. The strip cannot show indents, so leading spaces go too.
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
+    text = re.sub(r"</?(p|div|span|em|strong|i|b)\b[^>]*>", "", text, flags=re.I)
+    text = html.unescape(text).replace("\u00a0", " ")
+    text = re.sub(r"^[ \t]+", "", text, flags=re.M)
     lines = text.splitlines()
     # Drop a leading "Here's a poem:" style line
     if lines and re.match(r"^(here'?s|here is|sure|certainly|okay|of course)\b.*[:!.]?\s*$", lines[0].strip(), re.I) \
