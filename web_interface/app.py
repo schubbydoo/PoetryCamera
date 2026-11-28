@@ -129,8 +129,24 @@ def api_settings_zoltar_test():
 
 @app.route('/api/printer/test', methods=['POST'])
 def api_printer_test():
-    """Send a test print to the printer."""
+    """Send a test print to the printer, only if it is connected and idle.
+    (Poems are queued while the printer is away so none are lost; a test print is not, or presses pile up.)"""
     try:
+        try:
+            st = requests.get("http://127.0.0.1:5002", timeout=3).json()
+        except requests.exceptions.RequestException:
+            return jsonify({"success": False, "error": "Could not connect to printer service"}), 503
+        mac = (st.get("mac") or "").upper()
+        who = next(("%s (%s)" % (p["label"], p["name"]) for p in config_manager.get_cat_printers()
+                    if p["mac_address"].upper() == mac), "The printer")
+        status = st.get("status") or {}
+        if not st.get("ready"):
+            return jsonify({"success": False, "error": "%s is not connected. Is it switched on and nearby? "
+                                                       "Nothing was printed." % who}), 409
+        if status.get("no_paper"):
+            return jsonify({"success": False, "error": "%s is out of paper. Nothing was printed." % who}), 409
+        if st.get("queued"):
+            return jsonify({"success": False, "error": "%s is busy printing. Try again when it stops." % who}), 409
         test_text = "Poetry Camera Test Print\n\nIf you can read this, your printer is working correctly!"
         response = requests.post(
             "http://127.0.0.1:5002",
@@ -140,7 +156,7 @@ def api_printer_test():
         if response.ok:
             return jsonify({
                 "success": True,
-                "message": "Test print sent to printer"
+                "message": "Test print sent to %s" % (who if who != "The printer" else "the printer")
             })
         else:
             return jsonify({

@@ -149,7 +149,7 @@ async function testPrint() {
     try {
         const result = await apiCall('/api/printer/test', 'POST');
         if (result.success) {
-            showNotification('Test print sent to printer!', 'success');
+            showNotification((result.message || 'Test print sent') + '!', 'success');
         } else {
             showNotification(result.error || 'Failed to send test print', 'danger');
         }

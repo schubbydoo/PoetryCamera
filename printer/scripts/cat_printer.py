@@ -115,6 +115,8 @@ def http_server_upload():
             "transmit": printer.transmit,
             "ready": printer.ready,
             "reprint_pending": printer.reprint_text is not None,
+            "queued": len(printer.text_queue) + (1 if printer.image_queue else 0),   # prints waiting or under way
+            "mac": printer.printer_mac,
             "address": printer.device.address if printer.device else None,
             "status": printer.status
         })
