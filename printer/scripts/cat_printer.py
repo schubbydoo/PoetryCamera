@@ -56,6 +56,19 @@ def _load_printer_config():
     return "MX06", ""
 
 
+def _configured_printer():
+    """(name, mac) of the Cat Printer chosen on the Settings tab, or None if the file can't be read right now.
+    One quick read with no retries: the connection loop calls this every few seconds to notice a printer swap."""
+    config_path = os.path.join(os.path.dirname(__file__), "../../poetry_camera_config.json")
+    try:
+        with open(os.path.abspath(config_path)) as f:
+            cat_cfg = json.load(f).get("printer", {}).get("cat_printer", {})
+        mac = cat_cfg.get("mac_address", "")
+        return (cat_cfg.get("name", "MX06"), mac) if mac else None
+    except Exception:
+        return None
+
+
 def get_printer():
     """Get or create the global printer instance."""
     global _printer_instance, _ble_thread
@@ -208,6 +221,17 @@ class CatPrinter:
         data = [0x51, 0x78] + [command] + [0x00] + [len(data)] + [0x00] + data + [self.crc8(data)] + [0xFF]
         return bytes(data)
 
+    def printer_swapped(self):
+        """True (and switch to it) if a different Cat Printer was chosen on the Settings tab."""
+        chosen = _configured_printer()
+        if not chosen or chosen[1].upper() == (self.printer_mac or "").upper():
+            return False
+        logging.info(f"Printer swapped on the Settings tab: {self.printer_name} {self.printer_mac} -> {chosen[0]} {chosen[1]}")
+        self.printer_name, self.printer_mac = chosen
+        self.device = None
+        self.ready = False
+        return True
+
     async def connect_and_send(self):
         retry_count = 0  # Initialize retry_count
         
@@ -216,6 +240,8 @@ class CatPrinter:
             # FIX: Mandatory cool-down to prevent BlueZ "In Progress" loops
             await asyncio.sleep(2)
             
+            if self.printer_swapped():
+                retry_count = 0
             try:
                 logging.info("Attempting to connect to the printer")
                 # Connect directly via pre-computed BlueZ dbus path to avoid any
@@ -255,13 +281,21 @@ class CatPrinter:
                 async with BleakClient(client_target, disconnected_callback=on_disconnect) as client:
                     disconnected_event.clear()
                     self.transmit = True
+                    self.awaiting_status = False   # a fresh connection asks for the printer's status again
                     await client.start_notify(self.NotifyCharacteristic, self.notification_handler)
                     logging.info("Printer ready")
                     
                     # FIX: Reset retry count on successful connection
                     retry_count = 0 
                     
+                    last_swap_check = time.time()
                     while not disconnected_event.is_set():
+                        # A different printer chosen on the Settings tab: drop this one (between prints) and connect to it
+                        if not self.image_queue and time.time() - last_swap_check > 3:
+                            last_swap_check = time.time()
+                            if self.printer_swapped():
+                                retry_count = 0
+                                break
                         while not self.ready and not self.awaiting_status:
                             logging.debug("Awaiting printer status")
                             self.awaiting_status = True
@@ -341,7 +375,10 @@ class CatPrinter:
                     retry_count += 1
                     wait_time = min(5 * retry_count, 60)
                     logging.info(f"Retrying connection in {wait_time} seconds (Attempt {retry_count})...")
-                    await asyncio.sleep(wait_time)
+                    for _ in range(wait_time):           # a printer swap on the Settings tab cuts the wait short
+                        await asyncio.sleep(1)
+                        if _configured_printer() and _configured_printer()[1].upper() != (self.printer_mac or "").upper():
+                            break
 
     def drawTestPattern(self, image_data, feed_amount=0, energy=0x2EE0):
         # Prepare a test pattern or image data for printing, including paper feed commands.

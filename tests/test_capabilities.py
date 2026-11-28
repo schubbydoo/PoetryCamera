@@ -16,9 +16,11 @@ EVIDENCE = {
     "poem.photo": ["poem_ai:generate_openai", "poem_ai:generate_anthropic", "poem_ai:clean_poem", "main:def print_poem", "main:Button(16)"],
     "poem.formats": ["poem_ai:POEM_FORMAT_DESCRIPTIONS", "web_interface/ai_settings.py:demo_context"],
     "print.thermal": ["printer/scripts/cat_printer.py:MX06", "printer/scripts/network_printer.py:class NetworkPrinter",
-                      "web_interface/app.py:/api/printer/test"],
+                      "web_interface/app.py:/api/printer/test", "web_interface/config_manager.py:def set_cat_printers",
+                      "printer/scripts/cat_printer.py:def printer_swapped"],
     "zoltar.lucky_number": ["zoltar_poems:register", "zoltar_poems:pick_number", "printer/scripts/cat_printer.py:def create_lucky_block",
-                            "web_interface/app.py:/api/settings/zoltar"],
+                            "web_interface/app.py:/api/settings/zoltar", "zoltar_poems:check", "zoltar_poems:last_send",
+                            "web_interface/app.py:/api/settings/zoltar/test"],
     "ai.settings": ["web_interface/ai_settings.py:def test", "web_interface/ai_health.py:def run_checks", "web_interface/app.py:_banner"],
 }
 

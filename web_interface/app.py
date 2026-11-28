@@ -116,7 +116,15 @@ def api_settings_zoltar():
             return jsonify({"success": False, "error": str(e)}), 400
     s = zoltar_poems.get_settings()
     return jsonify({"success": True, "config": {"enabled": s["enabled"], "address": s["address"],
-                                                 "token_set": bool(s["token"])}})
+                                                 "token_set": bool(s["token"])},
+                    "last_send": zoltar_poems.last_send()})
+
+
+@app.route('/api/settings/zoltar/test', methods=['POST'])
+def api_settings_zoltar_test():
+    """Check the saved Zoltar address and token without sending a poem or using a lucky number."""
+    import zoltar_poems
+    return jsonify({"success": True, "result": zoltar_poems.check()})
 
 
 @app.route('/api/printer/test', methods=['POST'])

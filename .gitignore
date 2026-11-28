@@ -119,6 +119,7 @@ health_state.json
 netguard_state/
 zoltar_poems.json
 zoltar_poem_state.json
+zoltar_poem_status.json
 ai_health.json
 logs/
 poetry_camera_config.json.lock

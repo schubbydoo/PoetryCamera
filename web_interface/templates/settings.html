@@ -59,22 +59,44 @@
                 Cat Printer (Bluetooth)
             </h3>
             <div class="field">
-                <label class="label">Printer Name</label>
+                <label class="label">Printer in use</label>
                 <div class="control">
-                    <input class="input" type="text" id="cat-printer-name" 
-                           value="{{ printer_config.cat_printer.name }}" placeholder="MX06">
+                    <div class="select is-fullwidth">
+                        <select id="cat-printer-select"></select>
+                    </div>
                 </div>
-                <p class="help">Bluetooth device name of the printer</p>
+                <p class="help">To swap printers, choose one here and press Save. The camera switches to it within a few seconds; switch the new one on.</p>
+            </div>
+            <div class="field">
+                <label class="label">Label</label>
+                <div class="control">
+                    <input class="input" type="text" id="cat-printer-label" maxlength="40" placeholder="Spare">
+                </div>
+                <p class="help">Your name for this printer, shown in the list above</p>
+            </div>
+            <div class="field">
+                <label class="label">Bluetooth Name</label>
+                <div class="control">
+                    <input class="input" type="text" id="cat-printer-name" placeholder="MX06">
+                </div>
+                <p class="help">Bluetooth device name of the printer (two printers of the same model can share it)</p>
             </div>
             <div class="field">
                 <label class="label">MAC Address</label>
                 <div class="control">
-                    <input class="input" type="text" id="cat-printer-mac" 
-                           value="{{ printer_config.cat_printer.mac_address }}" 
-                           placeholder="A7:09:08:1B:58:69">
+                    <input class="input" type="text" id="cat-printer-mac" placeholder="A7:09:08:1B:58:69">
                 </div>
-                <p class="help">Bluetooth MAC address of the printer</p>
+                <p class="help">Bluetooth MAC address: this is what tells two printers apart</p>
             </div>
+            <div class="buttons">
+                <button class="button is-small" id="btn-cat-add">
+                    <span class="icon"><i class="fas fa-plus"></i></span><span>Add a printer</span>
+                </button>
+                <button class="button is-small is-danger is-outlined" id="btn-cat-remove">
+                    <span class="icon"><i class="fas fa-trash"></i></span><span>Remove this printer</span>
+                </button>
+            </div>
+            <script id="cat-printers-data" type="application/json">{{ {"printers": printer_config.cat_printers, "active": printer_config.cat_printer.mac_address} | tojson }}</script>
         </div>
         
         <!-- Network Printer Settings -->
@@ -124,7 +146,8 @@
         </div>
         <div class="field">
             <label class="label">Zoltar address</label>
-            <input class="input" type="text" id="zoltar-address" placeholder="http://192.168.128.146:8000">
+            <input class="input" type="text" id="zoltar-address" placeholder="http://zoltar.local:8000">
+            <p class="help">The camera always tries zoltar.local first (on this port), then this address.</p>
         </div>
         <div class="field">
             <label class="label">Shared token</label>
@@ -136,6 +159,16 @@
                 <span class="icon"><i class="fas fa-save"></i></span>
                 <span>Save Zoltar Settings</span>
             </button>
+            <button class="button is-primary is-outlined ml-2" id="btn-test-zoltar">
+                <span class="icon"><i class="fas fa-plug"></i></span>
+                <span>Test Connection</span>
+            </button>
+            <p class="help">The test uses the saved settings (save first) and does not send a poem or use a lucky number.</p>
+        </div>
+        <div class="notification is-light mt-4" id="zoltar-test-result" style="display: none;"></div>
+        <div class="field mt-4">
+            <label class="label">Last send</label>
+            <p id="zoltar-last-send">Nothing sent yet.</p>
         </div>
     </div>
 </div>

@@ -17,14 +17,16 @@ CAPABILITIES = [
      "example": "", "ops": []},
     {"id": "print.thermal", "label": "Print on a thermal strip", "installed": True, "since": "1.0.0",
      "description": "The poem is printed on a small Bluetooth thermal printer (MX06 cat printer); a network printer can be selected instead. "
-                    "A test print is on the Settings tab. Needs paper and the printer switched on.",
-     "plain": ["Print a test strip", "Is the printer ready?"],
+                    "Several Cat Printers can be saved by label and MAC (for example an Original and a Spare); the one chosen on the Settings tab "
+                    "is used and the camera switches to it without a restart. A test print is on the Settings tab. Needs paper and the printer switched on.",
+     "plain": ["Print a test strip", "Is the printer ready?", "Switch to the spare printer"],
      "example": "", "ops": []},
     {"id": "zoltar.lucky_number", "label": "Lucky number for Zoltar", "installed": True, "since": "1.0.0",
      "description": "Each poem is sent to the Zoltar prop with a lucky number (22 to 99, no 0 or 1 digits, not reused within 24 hours). "
                     "If Zoltar accepts it, the number is printed under the poem so the guest can tell Zoltar, who reads the poem aloud. "
-                    "Switch, address and shared token are on the Settings tab; if Zoltar is unreachable the poem prints without a number.",
-     "plain": ["Turn the Zoltar lucky number off", "Why did this poem print without a number?"],
+                    "Switch, address and shared token are on the Settings tab, with a Test Connection button (sends no poem) and the outcome of the last send; "
+                    "the camera tries zoltar.local first, then the saved address. If Zoltar is unreachable the poem prints without a number.",
+     "plain": ["Turn the Zoltar lucky number off", "Why did this poem print without a number?", "Can the camera reach Zoltar?"],
      "example": "", "ops": []},
     {"id": "ai.settings", "label": "AI keys, model and health check", "installed": True, "since": "1.0.0",
      "description": "Provider, model, prompt and keys are set on the AI tab, with a test using a chosen photo (text only, no printing) "

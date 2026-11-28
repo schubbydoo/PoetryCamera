@@ -11,6 +11,7 @@ import copy
 import fcntl
 import json
 import os
+import re
 import hashlib
 import secrets
 import logging
@@ -27,6 +28,8 @@ logger = logging.getLogger(__name__)
 # Project root directory
 PROJECT_ROOT = Path(__file__).parent.parent
 CONFIG_FILE = PROJECT_ROOT / "poetry_camera_config.json"
+
+MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
 
 # Default configuration values
 DEFAULT_CONFIG = {
@@ -289,8 +292,42 @@ class ConfigManager:
     # ==================== Printer Methods ====================
     
     def get_printer_config(self) -> Dict[str, Any]:
-        """Get printer configuration."""
-        return self.config.get("printer", DEFAULT_CONFIG["printer"]).copy()
+        """Get printer configuration, with the saved Cat Printers list ("cat_printers") filled in."""
+        cfg = copy.deepcopy(self.config.get("printer", DEFAULT_CONFIG["printer"]))
+        cfg["cat_printers"] = self.get_cat_printers()
+        return cfg
+
+    def get_cat_printers(self) -> list:
+        """Saved Cat Printers [{label, name, mac_address}]. The one in use is the one whose MAC is in "cat_printer".
+        Before any list was saved, it is just the printer in use, labelled "Original"."""
+        p = self.config.get("printer", {})
+        active = p.get("cat_printer", DEFAULT_CONFIG["printer"]["cat_printer"])
+        saved = [dict(x) for x in p.get("cat_printers") or [] if isinstance(x, dict)]
+        if not saved:
+            saved = [{"label": "Original", "name": active.get("name", "MX06"), "mac_address": active.get("mac_address", "")}]
+        return saved
+
+    def set_cat_printers(self, printers: list, selected: int):
+        """Save the Cat Printers list and make printers[selected] the one in use (the printer service switches to it)."""
+        if not isinstance(printers, list) or not printers:
+            raise ValueError("At least one Cat Printer is needed")
+        clean, seen = [], set()
+        for i, x in enumerate(printers):
+            label = str(x.get("label") or "").strip()[:40] or "Printer %d" % (i + 1)
+            name = str(x.get("name") or "").strip()[:40] or "MX06"
+            mac = str(x.get("mac_address") or "").strip().upper()
+            if not MAC_RE.match(mac):
+                raise ValueError('"%s": the MAC address should look like A7:09:08:1B:58:69' % label)
+            if mac in seen:
+                raise ValueError('"%s": that MAC address is already in the list' % label)
+            seen.add(mac)
+            clean.append({"label": label, "name": name, "mac_address": mac})
+        if not isinstance(selected, int) or not 0 <= selected < len(clean):
+            raise ValueError("Choose which Cat Printer to use")
+        self.config["printer"]["cat_printers"] = clean
+        self.config["printer"]["cat_printer"]["name"] = clean[selected]["name"]
+        self.config["printer"]["cat_printer"]["mac_address"] = clean[selected]["mac_address"]
+        self._save_config()
     
     def get_printer_type(self) -> str:
         """Get the current printer type."""
@@ -336,7 +373,9 @@ class ConfigManager:
         try:
             if "type" in config:
                 self.set_printer_type(config["type"])
-            if "cat_printer" in config:
+            if "cat_printers" in config:
+                self.set_cat_printers(config["cat_printers"], config.get("cat_printer_selected"))
+            elif "cat_printer" in config:
                 self.update_cat_printer_config(config["cat_printer"])
             if "network_printer" in config:
                 self.update_network_printer_config(config["network_printer"])
